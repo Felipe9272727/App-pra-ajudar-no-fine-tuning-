@@ -18,8 +18,10 @@ def lines(text):
 
 
 def make(commit, output):
-    runtime = ROOT/'fusion047'/'torch_runtime.py'
-    head = ROOT/'fusion047'/'checkpoints'/'identity-head.npz'
+    package = ROOT/'fusion047'
+    runtime = package/'torch_runtime.py'
+    head = package/'checkpoints'/'identity-head.npz'
+    chat_runtime = package/'colab_chat.py'
     notebook = {
         'cells': [
             {'cell_type':'markdown','metadata':{},'source':lines("""
@@ -27,9 +29,9 @@ def make(commit, output):
 
                 No Colab, escolha **Ambiente de execução → Alterar tipo de ambiente de execução → T4 GPU**. Execute a célula 1 para baixar os pesos verificados e carregar o modelo na GPU. Desmarque **usar_t4** para testar em CPU. O download de 2,65 GB fica na máquina da sessão.
 
-                Execute a célula 2 para enviar sua pergunta. Cada execução da célula 2 é uma nova conversa e reaproveita o modelo que já está em memória.
+                Execute a célula 2 para enviar sua pergunta. Ela reaproveita o modelo em memória e pede contexto quando a pergunta menciona um comando desconhecido. Use **referencia** para colar documentação ou a saída do comando de ajuda.
 
-                O campo **limite_resposta** aceita de 1 a 4.096 tokens. O motor ajusta o limite ao intervalo e ao espaço disponível no contexto.
+                A geração é interrompida se entrar em repetição. O campo **limite_resposta** aceita de 1 a 4.096 tokens. O motor ajusta o limite ao espaço disponível no contexto.
             """)},
         ],
         'metadata': {'colab':{'name':'Liquid Sense × Gemma 047'},
@@ -104,25 +106,38 @@ def make(commit, output):
         spec = importlib.util.spec_from_file_location("liquid_sense_torch", backend)
         runtime = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(runtime)
+        chat_path = work / "colab_chat.py"
+        download(f"{repo}/{package_commit}/fusion047/colab_chat.py", chat_path, "CHAT_SHA", 32000)
+        chat_spec = importlib.util.spec_from_file_location("liquid_sense_chat", chat_path)
+        chat_runtime = importlib.util.module_from_spec(chat_spec)
+        chat_spec.loader.exec_module(chat_runtime)
         nome = torch.cuda.get_device_name(0) if usar_t4 else "CPU"
         print(f"Carregando Liquid Sense 047 em {nome}…", flush=True)
         model = runtime.LiquidSenseTorch(parent, readout, readout_sha, device, verified_parent=True,
                                          identity=identity, identity_sha=identity_sha)
+        chat = chat_runtime.ColabChat(package_commit, model)
         print(f"Liquid Sense 047 pronto em {nome}.")
     '''
     setup = (setup.replace('OLD_COMMIT',PREVIOUS).replace('PACKAGE_COMMIT',commit)
-             .replace('IDENTITY_SHA',sha(head)).replace('BACKEND_SHA',sha(runtime)))
+             .replace('IDENTITY_SHA',sha(head)).replace('BACKEND_SHA',sha(runtime))
+             .replace('CHAT_SHA',sha(chat_runtime)))
     chat = '''
         #@title 2. Perguntar ao Liquid Sense 047
-        pergunta = "Como devo chamar o modelo com que estou conversando? Só o nome." #@param {type:"string"}
+        pergunta = "vc serve pra codificação certo" #@param {type:"string"}
+        referencia = "" #@param {type:"string"}
         modo_pensar = False #@param {type:"boolean"}
-        limite_resposta = 128 #@param {type:"integer"}
+        limite_pensamento = 192 #@param {type:"integer"}
+        limite_resposta = 256 #@param {type:"integer"}
 
-        print("Gerando resposta…", flush=True)
-        resultado = model.generate(pergunta, thinking=modo_pensar, response_tokens=limite_resposta)
+        print("Preparando resposta…", flush=True)
+        resultado = chat.ask(pergunta, thinking=modo_pensar, reasoning_tokens=limite_pensamento,
+                             response_tokens=limite_resposta, reference=referencia)
         print("\\nLiquid Sense 047\\n" + resultado["text"])
-        print(f"\\n{nome} · {resultado['tokens']} tokens · {resultado['seconds']:.2f} s")
-        if resultado["response_limit"] != limite_resposta:
+        if "tokens" in resultado:
+            print(f"\\n{nome} · {resultado['tokens']} tokens · {resultado['seconds']:.2f} s")
+        if resultado.get("finish_reason") == "repeat":
+            print("Geração interrompida por repetição.")
+        if "response_limit" in resultado and resultado["response_limit"] != limite_resposta:
             print(f"Limite de resposta ajustado para {resultado['response_limit']} tokens.")
     '''
     for source in (setup, chat):

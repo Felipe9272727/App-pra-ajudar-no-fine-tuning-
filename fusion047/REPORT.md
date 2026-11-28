@@ -17,3 +17,9 @@ O 047 acertou as quatro perguntas de identidade em português, inclusive “Voc�
 O notebook oferece CUDA para T4 e reutiliza o modelo em memória entre perguntas. No caminho CUDA, as projeções usam pesos em FP16 e saída FP32 antes dos arredondamentos. A preparação verifica a disponibilidade da GPU e executa uma multiplicação FP16 curta antes de baixar os pesos. O motor em Torch e o notebook foram testados em CPU com o checkpoint real. O tempo e a paridade de geração em uma T4 real ficam pendentes. [NVIDIA T4](https://www.nvidia.com/en-us/data-center/tesla-t4/) · [Operação CUDA no PyTorch](https://docs.pytorch.org/docs/2.8/generated/torch.mm.html)
 
 Os termos dos pesos derivados da Gemma acompanham a distribuição em `fusion043/licenses/`. [Execução da referência Torch](https://github.com/Felipe9272727/App-pra-ajudar-no-fine-tuning-/actions/runs/45709850433)
+
+## Proteção na célula do Colab
+
+A célula principal passa pelo filtro de contexto. “vc serve pra codificação certo” recebe uma resposta curta em português, sem gastar tokens na geração. Um pedido sobre o comando literal `vc serve` pede a origem da ferramenta ou cita a referência fornecida. Em outras perguntas de chat, o filtro expande um “vc” no começo da frase quando ele funciona como pronome. A geração tem corte por repetição e o filtro intercepta alegações reconhecidas de pesquisa ou execução sem evidência.
+
+A validação cobre a integração da célula em CPU, com o checkpoint real, e seis testes de regressão. [Validação da célula](reports/notebook-grounding.json)

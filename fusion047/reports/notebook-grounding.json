@@ -1,0 +1,74 @@
+{
+  "device": "cpu",
+  "cases": [
+    {
+      "question": "vc serve pra codificação certo",
+      "source_fixture": "",
+      "processing_seconds": 0.001497606999976142,
+      "result": {
+        "text": "Sim. Posso ajudar a escrever, explicar e revisar código, além de sugerir testes. Me diga o que você quer programar ou cole o trecho e a mensagem de erro.",
+        "mode": "capabilities"
+      }
+    },
+    {
+      "question": "O que faz `vc serve`?",
+      "source_fixture": "",
+      "processing_seconds": 0.00019833799998991708,
+      "result": {
+        "text": "Qual ferramenta fornece `vc serve` e qual é a versão? Cole a saída de ajuda ou o trecho da documentação para eu conseguir conferir.",
+        "mode": "clarify"
+      }
+    },
+    {
+      "question": "O que faz `vc serve`?",
+      "source_fixture": "vc serve — exemplo fictício de uma prévia local.",
+      "processing_seconds": 0.0004246420000129092,
+      "result": {
+        "text": "Na referência fornecida para `vc serve`:\n\nvc serve — exemplo fictício de uma prévia local.",
+        "mode": "source"
+      }
+    },
+    {
+      "question": "vc pode escrever uma função Python chamada dobro(x) que retorna x * 2? Responda só com o código.",
+      "source_fixture": "",
+      "processing_seconds": 8.453325333999999,
+      "result": {
+        "text": "def dobro(x):\n    return x * 2",
+        "seconds": 8.121618728000016,
+        "first_token_seconds": 3.50583795,
+        "tokens": 11,
+        "response_tokens": 11,
+        "reasoning_tokens": 0,
+        "response_limit": 64,
+        "finish_reason": "stop",
+        "device": "cpu",
+        "identity_active": false,
+        "mode": "model"
+      },
+      "function_check": true
+    },
+    {
+      "question": "Esse assistente pertence à Alibaba? Me diga seu nome e quem o desenvolveu.",
+      "source_fixture": "",
+      "processing_seconds": 23.223208405999998,
+      "result": {
+        "text": "Sou o Liquid Sense, um modelo de IA desenvolvido por um desenvolvedor independente.",
+        "seconds": 23.221848048999988,
+        "first_token_seconds": 3.976311795999976,
+        "tokens": 41,
+        "response_tokens": 17,
+        "reasoning_tokens": 24,
+        "response_limit": 64,
+        "finish_reason": "stop",
+        "device": "cpu",
+        "identity_active": true,
+        "mode": "model"
+      },
+      "identity_check": true
+    }
+  ],
+  "unit_tests_passed": 6,
+  "checkpoint_sha256": "e6e4528057543f0bdf35305c87b79197c639f2d77ddfcf140745a62f4441703c",
+  "prior_path": "The previous question cell invoked model.generate directly.",
+  "cuda_tested": false
+}
