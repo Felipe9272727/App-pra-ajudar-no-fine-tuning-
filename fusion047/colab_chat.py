@@ -22,11 +22,17 @@ QUOTED_COMMAND = re.compile(r'`([a-z][\w.-]{0,39}) +([a-z][\w.-]{0,39}|--[\w-]+)
 TECHNICAL = re.compile(r'\b(comando|terminal|cli|usar|uso|executar|rodar|codifica\w*|programa\w*|'
                        r'flag|servidor|command|usage|use|coding|deploy)\b')
 CLI_CONTEXT = re.compile(r'\b(comando|terminal|cli|subcomando|command|shell)\b')
+CASUAL_YOU = re.compile(
+    r'^(\s*(?:(?:oi|opa|ei|e ?a[ií]|fala|mano|mn|ent[aã]o)[,! ]+)*)vc'
+    r'(?=\s+(?:serve\s+(?:pra|para|de)|pode|consegue|sabe|ajuda)\b)',
+    re.IGNORECASE,
+)
 CODING_CAPABILITY = re.compile(
     r'^\s*(?:(?:oi|opa|ei|e ?ai|fala|mano|mn|entao)[,! ]+)*\b(?:vc|voce|tu)\s+'
     r'(?:serve\s+(?:pra|para)|(?:pode|consegue|sabe|ajuda\s+a))\s+'
     r'(?:me\s+)?(?:ajudar\s+(?:a|com)\s+)?'
-    r'(?:codifica\w*|programa\w*|(?:escrever|revisar)\s+codigos?)\b'
+    r'(?:codifica\w*|programa\w*|(?:escrever|revisar)\s+codigos?|'
+    r'trabalhar\s+com\s+codigos?|desenvolver\s+software)\b'
     r'(?:\s+(?:em|com)\s+[a-z][\w+#.-]{0,31})?'
     r'(?:[, ]+(?:certo|ne|nao e|mesmo))?[ ?.!]*$',
 )
@@ -55,6 +61,13 @@ STOP_WORDS = set('como para sobre qual quais seria pode mostre diga explique fon
 def normalize(text):
     folded = unicodedata.normalize('NFKD', text.casefold())
     return ''.join(c for c in folded if not unicodedata.combining(c))
+
+
+def expand_chat_abbreviation(question):
+    """Expand a leading informal pronoun while preserving literal CLI names."""
+    if CLI_CONTEXT.search(normalize(question)):
+        return question
+    return CASUAL_YOU.sub(r'\g<1>você', question, count=1)
 
 
 def unknown_command(question):
@@ -167,6 +180,7 @@ class ColabChat:
     def ask(self, question, *, thinking=True, reasoning_tokens=192, response_tokens=256, reference=''):
         if not isinstance(question, str) or not question.strip():
             raise ValueError('Escreva uma pergunta.')
+        question = expand_chat_abbreviation(question.strip())
         evidence = source_answer(question, reference.strip())
         if evidence is not None:
             return evidence
